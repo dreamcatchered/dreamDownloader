@@ -6,15 +6,37 @@ Send a link — get the file.
 
 ## Features
 
-- **Media download** — YouTube (video/audio), Instagram (posts, reels, stories), TikTok (video & photo sets), SoundCloud (tracks with metadata)
-- **Conversions** — MP3 extraction, Telegram voice notes (`ogg/opus`) and video circles
-- **AI transcription** — voice/video messages → text (speech-to-text)
-- **AI summarization** — short summary of any transcription, plus a "clean up" pass that fixes ASR artifacts
-- **QR codes** — generate and decode via bot or API
-- **REST API** — Flask service (`/api/download`, `/api/transcribe`, `/api/summarize`, `/api/clean`, `/api/qr`, …) with direct file links
-- **Admin panel** — `/admin` with stats, users, downloads, transcriptions and activity feed
-- **Smart caching** — URL-level deduplication, SQLite-backed file cache, auto-cleanup of expired files
+### 📥 Download from anywhere
+
+| Platform | What you get |
+| --- | --- |
+| **YouTube** | Video in any quality / audio only |
+| **Instagram** | Posts, reels, stories |
+| **TikTok** | Videos and photo sets |
+| **SoundCloud** | Tracks with full metadata |
+
+### 🔄 Any format you need
+
+The same link can be returned as an original video/audio file, extracted **MP3**, a Telegram **voice note** (`ogg/opus`) or a **video circle** (round note). Plus **transcription of any file** — speech-to-text for voice, audio or video.
+
+### ⚡ Instant delivery via Telegram cache (the best part)
+
+After the first download, the file is re-uploaded to **Telegram's own servers** and the bot remembers its `file_id` per URL. Every next request for the same link is served **instantly from cache**:
+
+- no re-downloading from Instagram/TikTok/YouTube — files don't come from slow, geo-blocked origin CDNs, but from **Telegram's CDN, the fastest path**
+- **zero disk usage** on the server — nothing is stored locally after the first upload
+- URL-level deduplication in SQLite + auto-cleanup of expired cache entries
+
+First request downloads, all following requests are instant.
+
+### 🤖 For bots, services & AI agents
+
+- **Inline mode** — download media right inside any chat via inline query, without opening the bot
+- **REST API** — `/api/download`, `/api/transcribe`, `/api/summarize`, `/api/clean`, `/api/qr`, … so any external service can use it as a download backend
+- **AI summarization** — short summary of any transcription plus a "clean up" pass that fixes ASR artifacts
 - **MCP server** — exposes the whole stack as Model Context Protocol tools for Claude, Cursor and other agents
+- **Admin panel** — `/admin` with stats, users, downloads, transcriptions and activity feed
+- **QR codes** — generate and decode via bot or API
 
 ## Stack
 
@@ -137,15 +159,37 @@ Telegram-бот + REST API для скачивания медиа с YouTube, In
 
 ## Возможности
 
-- **Скачивание медиа** — YouTube (видео/аудио), Instagram (посты, reels, сторис), TikTok (видео и фотосеты), SoundCloud (треки с метаданными)
-- **Конвертация** — извлечение MP3, голосовые сообщения Telegram (`ogg/opus`) и видеокружки
-- **AI-транскрибация** — голосовые/видео сообщения → текст (speech-to-text)
+### 📥 Скачивание отовсюду
+
+| Платформа | Что получаешь |
+| --- | --- |
+| **YouTube** | Видео в любом качестве / только аудио |
+| **Instagram** | Посты, reels, сторис |
+| **TikTok** | Видео и фотосеты |
+| **SoundCloud** | Треки с полными метаданными |
+
+### 🔄 Любой нужный формат
+
+По одной и той же ссылке файл можно получить как оригинальное видео/аудио, извлечённый **MP3**, Telegram **голосовое** (`ogg/opus`) или **видеокружок**. Плюс **транскрибация любого файла** — speech-to-text для голосовых, аудио и видео.
+
+### ⚡ Мгновенная выдача через кеш Telegram (главная фишка)
+
+После первого скачивания файл перезаливается на **серверы Telegram**, а бот запоминает его `file_id` по ссылке. Каждый следующий запрос по той же ссылке отдаётся **мгновенно из кеша**:
+
+- без повторного скачивания с Instagram/TikTok/YouTube — файлы идут не с медленных и геоблокированных исходных CDN, а **с CDN Telegram, самым быстрым путём**
+- **ноль места на диске сервера** — после первой загрузки ничего локально не хранится
+- дедупликация ссылок в SQLite + автоочистка устаревших записей кеша
+
+Первый запрос скачивает, все последующие — мгновенны.
+
+### 🤖 Для ботов, сервисов и AI-агентов
+
+- **Инлайн-режим** — скачивай медиа прямо в любом чате через inline-запрос, не открывая бота
+- **REST API** — `/api/download`, `/api/transcribe`, `/api/summarize`, `/api/clean`, `/api/qr`, … — любой внешний сервис может использовать его как бэкенд скачивания
 - **AI-суммаризация** — краткое содержание любой транскрипции плюс «чистка», исправляющая артефакты ASR
-- **QR-коды** — генерация и декодирование через бота или API
-- **REST API** — Flask-сервис (`/api/download`, `/api/transcribe`, `/api/summarize`, `/api/clean`, `/api/qr`, …) с прямыми ссылками на файлы
-- **Админ-панель** — `/admin` со статистикой, пользователями, загрузками, транскрипциями и лентой активности
-- **Умное кеширование** — дедупликация по URL, файловый кеш на SQLite, автоочистка устаревших файлов
 - **MCP-сервер** — весь стек доступен как инструменты Model Context Protocol для Claude, Cursor и других агентов
+- **Админ-панель** — `/admin` со статистикой, пользователями, загрузками, транскрипциями и лентой активности
+- **QR-коды** — генерация и декодирование через бота или API
 
 ## Стек
 
