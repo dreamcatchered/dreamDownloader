@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dreamDownloader — скачать видео, конвертировать, расшифровка</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬇️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#ffffff; --soft-ash:#eeeeee; --sage:#d5e4e8;
+    --graphite:#474747; --charcoal:#212121; --onyx:#000000;
+    --slate:#2b2b2b; --fog:#7b7b7b; --indigo:#574cd5;
+    --hairline:#e6e3df;
+    --ok:#2e7d32; --err:#c62828;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--canvas);color:var(--graphite);font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100%}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px 64px}
+
+  /* Header — flat bar, hairline bottom border */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:28px 0;border-bottom:1px solid var(--slate);flex-wrap:wrap}
+  .logo{display:flex;align-items:baseline;gap:12px}
+  .logo b{font-weight:700;font-size:20px;letter-spacing:.2px;color:var(--charcoal)}
+  .logo small{font-size:12px;color:var(--fog);font-weight:400}
+  .btn-tg{display:inline-flex;align-items:center;background:var(--indigo);color:#fff;text-decoration:none;padding:15px 32px;border-radius:50px;font-weight:600;font-size:14px;transition:background .15s}
+  .btn-tg:hover{background:#4639c4}
+
+  /* Hero */
+  .hero{padding:64px 0 48px}
+  h1{font-size:clamp(28px,5vw,35px);line-height:1.1;color:var(--charcoal);font-weight:700;letter-spacing:-.3px;max-width:820px;margin-bottom:16px}
+  h1 b{color:var(--charcoal);font-weight:700;text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--indigo);text-decoration-thickness:2px}
+  .sub{color:var(--graphite);font-size:16px;line-height:1.5;max-width:640px;margin-bottom:28px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{background:var(--soft-ash);border:1px solid var(--hairline);color:var(--charcoal);padding:8px 20px;border-radius:50px;font-size:13px;font-weight:600}
+
+  /* Toolbar tabs — pills */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid var(--hairline)}
+  .tab{background:transparent;border:1px solid var(--charcoal);color:var(--charcoal);padding:12px 24px;border-radius:50px;cursor:pointer;font-weight:600;font-size:14px;transition:.15s;user-select:none}
+  .tab:hover{background:var(--soft-ash)}
+  .tab.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+
+  .panel{max-width:820px}
+  .card{border:1px solid var(--hairline);border-radius:0;padding:28px;background:var(--canvas)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=url],select,textarea{background:var(--soft-ash);border:none;border-radius:0;padding:15px 16px;font-size:15px;outline:none;transition:background .15s,box-shadow .15s;width:100%;color:var(--charcoal);font-family:inherit}
+  input:focus,select:focus,textarea:focus{background:#fff;box-shadow:inset 0 0 0 1px var(--indigo)}
+  textarea{min-height:140px;resize:vertical;line-height:1.5}
+  .grow{flex:1;min-width:220px}
+  select{width:auto}
+  .btn{background:var(--indigo);border:none;color:#fff;padding:15px 32px;border-radius:50px;font-weight:600;font-size:15px;cursor:pointer;transition:background .15s;white-space:nowrap}
+  .btn:hover{background:#4639c4}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .label{font-size:12px;color:var(--fog);margin:18px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  .out{display:none;margin-top:16px;background:var(--soft-ash);border:1px solid var(--hairline);border-radius:0;padding:18px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.6;max-height:420px;overflow:auto;color:var(--charcoal)}
+  .out.show{display:block}
+  .file{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--hairline);border-radius:0;padding:16px 18px;margin-top:10px;flex-wrap:wrap}
+  .file .fname{font-weight:600;font-size:15px;word-break:break-all;color:var(--charcoal)}
+  .file .fmeta{color:var(--fog);font-size:13px}
+  a.dl{display:inline-flex;align-items:center;background:transparent;border:1px solid var(--charcoal);color:var(--charcoal);text-decoration:none;padding:10px 20px;border-radius:50px;font-weight:600;font-size:13px;transition:background .15s}
+  a.dl:hover{background:var(--soft-ash)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .ok{color:var(--ok)} .err{color:var(--err)}
+  .msg{font-size:14px;margin-top:12px;min-height:18px}
+  .img-result{max-width:240px;border:1px solid var(--hairline);margin-top:12px}
+  .filetabs{display:flex;gap:6px;margin-bottom:6px}
+  .ftab{background:none;border:none;color:var(--fog);font-size:14px;font-weight:600;cursor:pointer;padding:8px 14px;border-radius:50px}
+  .ftab:hover{background:var(--soft-ash);color:var(--charcoal)}
+  .ftab.active{background:var(--soft-ash);color:var(--charcoal)}
+  .hidden{display:none}
+
+  footer{margin-top:64px;padding-top:28px;border-top:1px solid var(--hairline);color:var(--fog);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:var(--fog);text-decoration:underline;text-underline-offset:4px}
+  footer a:hover{color:var(--charcoal)}
+
+  @media (max-width:640px){
+    .hero{padding:40px 0 32px}
+    .card{padding:20px}
+    header{padding:20px 0}
+    select{width:100%}
+    .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><b>dreamDownloader</b><small>скачивание · конвертация · расшифровка</small></div>
+    <a class="btn-tg" href="https://t.me/dreamdownload_bot" target="_blank" rel="noopener">Открыть в Telegram</a>
+  </header>
+
+  <div class="hero">
+    <h1>Скачивай и конвертируй <b>видео, музыку и голосовые</b> прямо в браузере</h1>
+    <p class="sub">Поддержка YouTube, TikTok, Instagram и SoundCloud. Расшифровка голосовых и видео в текст, краткие саммари и «приведение текста в порядок» — всё работает и в боте, и здесь.</p>
+    <div class="badges">
+      <span class="badge">YouTube</span><span class="badge">TikTok</span><span class="badge">Instagram</span><span class="badge">SoundCloud</span><span class="badge">Голос в текст</span><span class="badge">ИИ-саммари</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="download">Скачать</div>
+    <div class="tab" data-tab="transcribe">Расшифровать</div>
+    <div class="tab" data-tab="summary">Саммари</div>
+    <div class="tab" data-tab="clean">В порядок</div>
+    <div class="tab" data-tab="qr">QR-код</div>
+  </div>
+
+  <!-- Скачать -->
+  <div class="panel" id="tab-download">
+    <div class="card">
+      <div class="label">Ссылка на видео / аудио</div>
+      <div class="row">
+        <input type="url" class="grow" id="dl-url" placeholder="https://youtube.com/watch?v=... или TikTok / Instagram / SoundCloud" autocomplete="off">
+        <select id="dl-format" style="width:auto">
+          <option value="original">Оригинал</option>
+          <option value="mp3">MP3</option>
+          <option value="note">Видеокружок</option>
+          <option value="voice">Голосовое</option>
+        </select>
+        <button class="btn" id="dl-go">Скачать</button>
+      </div>
+      <div class="msg" id="dl-msg"></div>
+      <div class="out" id="dl-out"></div>
+    </div>
+  </div>
+
+  <!-- Расшифровать -->
+  <div class="panel hidden" id="tab-transcribe">
+    <div class="card">
+      <div class="filetabs">
+        <button class="ftab active" data-src="file">Загрузить файл</button>
+        <button class="ftab" data-src="url">По ссылке</button>
+      </div>
+      <div id="tr-file-src">
+        <div class="label">Аудио или видео файл (голосовое, видеокружок, mp3, mp4...)</div>
+        <input type="file" id="tr-file" accept="audio/*,video/*">
+      </div>
+      <div id="tr-url-src" class="hidden">
+        <div class="label">Ссылка на видео / аудио</div>
+        <input type="url" id="tr-url" placeholder="https://..." autocomplete="off">
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="tr-go">Расшифровать в текст</button>
+      </div>
+      <div class="msg" id="tr-msg"></div>
+      <div class="out" id="tr-out"></div>
+    </div>
+  </div>
+
+  <!-- Саммари -->
+  <div class="panel hidden" id="tab-summary">
+    <div class="card">
+      <div class="label">Текст (например, расшифровка голосового)</div>
+      <textarea id="sum-text" placeholder="Вставьте сюда текст..."></textarea>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="sum-go">Создать саммари</button>
+      </div>
+      <div class="msg" id="sum-msg"></div>
+      <div class="out" id="sum-out"></div>
+    </div>
+  </div>
+
+  <!-- Привести в порядок -->
+  <div class="panel hidden" id="tab-clean">
+    <div class="card">
+      <div class="label">Текст с артефактами распознавания</div>
+      <textarea id="clean-text" placeholder="Вставьте «грязную» расшифровку..."></textarea>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="clean-go">Привести в порядок</button>
+      </div>
+      <div class="msg" id="clean-msg"></div>
+      <div class="out" id="clean-out"></div>
+    </div>
+  </div>
+
+  <!-- QR -->
+  <div class="panel hidden" id="tab-qr">
+    <div class="card">
+      <div class="filetabs">
+        <button class="ftab active" data-qrmode="make">Создать QR</button>
+        <button class="ftab" data-qrmode="decode">Распознать QR</button>
+      </div>
+      <div id="qr-make-src">
+        <div class="label">Текст или ссылка для QR-кода</div>
+        <input type="text" id="qr-text" placeholder="https://example.com" autocomplete="off">
+        <div class="row" style="margin-top:18px">
+          <button class="btn" id="qr-go">Создать</button>
+        </div>
+      </div>
+      <div id="qr-decode-src" class="hidden">
+        <div class="label">Изображение с QR-кодом</div>
+        <input type="file" id="qr-file" accept="image/*">
+        <div class="row" style="margin-top:18px">
+          <button class="btn" id="qr-dec-go">Распознать</button>
+        </div>
+      </div>
+      <div class="msg" id="qr-msg"></div>
+      <div id="qr-result" class="out"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>dreamDownloader</span>
+    <span><a href="https://t.me/dreamdownload_bot" target="_blank" rel="noopener">@dreamdownload_bot</a> · скачивай контент только с разрешения правообладателя</span>
+  </footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const msg = (id, text, cls='') => { const el = $(id); el.textContent = text; el.className = 'msg ' + cls; };
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.add('hidden'));
+  t.classList.add('active');
+  $('#tab-' + t.dataset.tab).classList.remove('hidden');
+}));
+
+document.querySelectorAll('.ftab').forEach(b => {
+  b.addEventListener('click', () => {
+    const wrap = b.closest('.card');
+    wrap.querySelectorAll('.ftab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    if (b.dataset.src) {
+      $('#tr-file-src').classList.toggle('hidden', b.dataset.src !== 'file');
+      $('#tr-url-src').classList.toggle('hidden', b.dataset.src !== 'url');
+    }
+    if (b.dataset.qrmode) {
+      $('#qr-make-src').classList.toggle('hidden', b.dataset.qrmode !== 'make');
+      $('#qr-decode-src').classList.toggle('hidden', b.dataset.qrmode !== 'decode');
+    }
+  });
+});
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json')) return { status: r.status, json: await r.json() };
+  return { status: r.status, blob: await r.blob() };
+}
+
+function busy(btn, on) {
+  if (!btn) return;
+  if (on) { btn.disabled = true; btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>Работаю...'; }
+  else { btn.disabled = false; btn.innerHTML = btn.dataset.html || btn.innerHTML; }
+}
+
+function showOut(id, html) {
+  const el = $(id); el.innerHTML = html; el.classList.add('show');
+}
+function sizeLabel(bytes) {
+  if (!bytes && bytes !== 0) return '';
+  const mb = bytes / (1024*1024);
+  if (mb >= 1) return mb.toFixed(2) + ' МБ';
+  return Math.round(bytes/1024) + ' КБ';
+}
+const TYPE_EMOJI = { video:'🎬', audio:'🎵', photo:'🖼️' };
+
+// ---- Скачать ----
+$('#dl-go').addEventListener('click', async () => {
+  const url = $('#dl-url').value.trim();
+  if (!url) return msg('#dl-msg', 'Вставьте ссылку', 'err');
+  const btn = $('#dl-go'); busy(btn, true);
+  msg('#dl-msg', '');
+  $('#dl-out').classList.remove('show');
+  try {
+    const res = await api('/api/download', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url, format: $('#dl-format').value })
+    });
+    if (res.status !== 200 || !res.json.success) throw new Error((res.json && res.json.error) || 'Ошибка скачивания');
+    const files = res.json.files || [];
+    if (!files.length) throw new Error('Файлы не найдены');
+    const html = files.map(f =>
+      `<div class="file"><div><div class="fname">${TYPE_EMOJI[f.type]||''} ${escapeHtml(f.name)}</div><div class="fmeta">${sizeLabel(f.size)} · ${f.type}</div></div><a class="dl" href="${f.url}" download>Скачать</a></div>`
+    ).join('');
+    showOut('#dl-out', '<b class="ok">Готово!</b>' + html);
+    msg('#dl-msg', '', 'ok');
+  } catch (e) { msg('#dl-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+// ---- Расшифровка ----
+$('#tr-go').addEventListener('click', async () => {
+  const btn = $('#tr-go'); busy(btn, true);
+  msg('#tr-msg', '');
+  $('#tr-out').classList.remove('show');
+  try {
+    const file = $('#tr-file').files[0];
+    const url = $('#tr-url').value.trim();
+    const useFile = $('#tr-file-src').classList.contains('hidden') === false;
+    let res;
+    if (useFile && file) {
+      const fd = new FormData(); fd.append('file', file);
+      res = await api('/api/transcribe', { method: 'POST', body: fd });
+    } else if (url) {
+      res = await api('/api/transcribe', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url }) });
+    } else {
+      throw new Error('Прикрепите файл или вставьте ссылку');
+    }
+    if (res.status !== 200 || !res.json.success) throw new Error((res.json && res.json.error) || 'Не удалось распознать');
+    showOut('#tr-out', '<b class="ok">Расшифровка:</b>\n\n' + escapeHtml(res.json.text));
+    msg('#tr-msg', '', 'ok');
+  } catch (e) { msg('#tr-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+// ---- Саммари ----
+$('#sum-go').addEventListener('click', async () => {
+  const text = $('#sum-text').value.trim();
+  if (!text) return msg('#sum-msg', 'Вставьте текст', 'err');
+  const btn = $('#sum-go'); busy(btn, true);
+  msg('#sum-msg', ''); $('#sum-out').classList.remove('show');
+  try {
+    const res = await api('/api/summarize', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+    if (res.status !== 200 || !res.json.success) throw new Error((res.json && res.json.error) || 'Ошибка');
+    showOut('#sum-out', '<b class="ok">Саммари:</b>\n\n' + escapeHtml(res.json.summary));
+  } catch (e) { msg('#sum-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+// ---- В порядок ----
+$('#clean-go').addEventListener('click', async () => {
+  const text = $('#clean-text').value.trim();
+  if (!text) return msg('#clean-msg', 'Вставьте текст', 'err');
+  const btn = $('#clean-go'); busy(btn, true);
+  msg('#clean-msg', ''); $('#clean-out').classList.remove('show');
+  try {
+    const res = await api('/api/clean', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+    if (res.status !== 200 || !res.json.success) throw new Error((res.json && res.json.error) || 'Ошибка');
+    showOut('#clean-out', '<b class="ok">Текст приведён в порядок:</b>\n\n' + escapeHtml(res.json.text));
+  } catch (e) { msg('#clean-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+// ---- QR ----
+$('#qr-go').addEventListener('click', async () => {
+  const text = $('#qr-text').value.trim();
+  if (!text) return msg('#qr-msg', 'Введите текст', 'err');
+  const btn = $('#qr-go'); busy(btn, true);
+  msg('#qr-msg', ''); $('#qr-result').classList.remove('show');
+  try {
+    const res = await api('/api/qr', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+    if (res.status !== 200) throw new Error('Ошибка создания QR');
+    const url = URL.createObjectURL(res.blob);
+    $('#qr-result').innerHTML = '<img class="img-result" src="' + url + '" alt="QR">';
+    $('#qr-result').classList.add('show');
+  } catch (e) { msg('#qr-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+$('#qr-dec-go').addEventListener('click', async () => {
+  const file = $('#qr-file').files[0];
+  if (!file) return msg('#qr-msg', 'Выберите изображение', 'err');
+  const btn = $('#qr-dec-go'); busy(btn, true);
+  msg('#qr-msg', ''); $('#qr-result').classList.remove('show');
+  try {
+    const fd = new FormData(); fd.append('file', file);
+    const res = await api('/api/qr/decode', { method:'POST', body: fd });
+    if (res.status !== 200 || !res.json.success) throw new Error((res.json && res.json.error) || 'QR не распознан');
+    $('#qr-result').innerHTML = '<b class="ok">QR распознан:</b>\n\n' + escapeHtml(res.json.text);
+    $('#qr-result').classList.add('show');
+  } catch (e) { msg('#qr-msg', '❌ ' + e.message, 'err'); }
+  finally { busy(btn, false); }
+});
+
+function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+</body>
+</html>

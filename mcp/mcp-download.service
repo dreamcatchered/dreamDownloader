@@ -1,0 +1,21 @@
+[Unit]
+Description=Download API MCP Server (streamable HTTP)
+After=network.target telegram-downloader.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/projects/down/mcp
+Environment="PATH=/root/projects/down/mcp/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="DOWNLOAD_API_BASE=http://127.0.0.1:5030"
+Environment="DOWNLOAD_PUBLIC_BASE=https://download.ebalo.lol"
+Environment="DOWNLOAD_MCP_PORT=5031"
+ExecStart=/root/projects/down/mcp/.venv/bin/python mcp_server.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mcp-download
+
+[Install]
+WantedBy=multi-user.target

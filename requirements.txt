@@ -7,3 +7,5 @@ SpeechRecognition
 pydub
 psutil
 
+
+waitress

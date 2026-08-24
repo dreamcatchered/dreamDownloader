@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка · Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bone:#ffffff;
+    --soft-ash:#f6f4f1;
+    --hairline:#e9e5e1;
+    --graphite:#474747;
+    --charcoal:#212121;
+    --accent:#574cd5;
+    --accent-ink:#fff;
+    --sage:#d5e4e8;
+    --danger:#c62828;
+    --muted:#8a837f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:var(--bone);
+    color:var(--charcoal);
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .topbar{
+    display:flex;align-items:center;gap:28px;
+    padding:18px 32px;
+    border-bottom:1px solid var(--hairline);
+    position:sticky;top:0;background:var(--bone);z-index:10;
+  }
+  .brand{display:flex;align-items:baseline;gap:12px}
+  .brand b{font-weight:700;font-size:16px;letter-spacing:.2px}
+  .brand span{font-size:12px;color:var(--muted)}
+  .nav{display:flex;gap:6px;flex:1}
+  .nav a{
+    padding:8px 16px;border-radius:50px;font-size:13px;font-weight:500;color:var(--graphite);
+    transition:background .15s,color .15s;white-space:nowrap;
+  }
+  .nav a:hover{background:var(--soft-ash)}
+  .nav a.active{background:var(--charcoal);color:#fff}
+  .topright{display:flex;align-items:center;gap:16px}
+  .burger{display:none;flex-direction:column;justify-content:center;gap:5px;background:none;border:none;cursor:pointer;padding:8px 4px}
+  .burger span{width:22px;height:2px;background:var(--charcoal);border-radius:1px;transition:transform .18s,opacity .18s}
+  .burger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .burger.open span:nth-child(2){opacity:0}
+  .burger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .nav-overlay{display:none;position:fixed;inset:0;background:rgba(15,15,15,.4);z-index:9}
+  .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 20px;border-radius:50px;font-weight:600;font-size:13px;cursor:pointer;border:1px solid transparent;transition:background .15s,color .15s;background:transparent;color:var(--charcoal)}
+  .pill-dark{background:var(--charcoal);color:#fff}
+  .pill-dark:hover{background:#000}
+  .pill-accent{background:var(--accent);color:var(--accent-ink)}
+  .pill-accent:hover{background:#4639c4}
+  .pill-outline{border-color:var(--hairline)}
+  .pill-outline:hover{background:var(--soft-ash)}
+  .pill-sm{padding:6px 14px;font-size:12px}
+  main{max-width:1200px;margin:0 auto;padding:40px 32px 80px}
+  .view{display:none}
+  .view.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+  .pagehead h1{font-size:28px;font-weight:700;letter-spacing:-.4px}
+  .pagehead p{color:var(--muted);font-size:13px;margin-top:6px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:40px}
+  .stat{border:1px solid var(--hairline);border-radius:0;padding:22px 24px}
+  .stat .k{font-size:32px;font-weight:700;letter-spacing:-.5px}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .stat.sage{background:var(--sage)}
+  h2.section{font-size:15px;font-weight:700;margin:36px 0 14px;letter-spacing:-.2px}
+  .tabs{display:inline-flex;border:1px solid var(--hairline);border-radius:0;overflow:hidden;margin-bottom:22px}
+  .tab{padding:11px 24px;background:transparent;border:none;border-right:1px solid var(--hairline);font-family:inherit;font-size:13px;font-weight:600;color:var(--graphite);cursor:pointer;transition:background .15s,color .15s}
+  .tab:last-child{border-right:none}
+  .tab:hover{background:var(--soft-ash)}
+  .tab.active{background:var(--charcoal);color:#fff}
+  .card{border:1px solid var(--hairline);border-radius:0;overflow:hidden;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;text-align:left;padding:12px 18px;border-bottom:1px solid var(--hairline);background:var(--soft-ash)}
+  td{padding:12px 18px;border-bottom:1px solid var(--hairline);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr.click{transition:background .12s}
+  tr.click:hover{background:var(--soft-ash);cursor:pointer}
+  .badge{display:inline-flex;align-items:center;padding:3px 12px;border-radius:50px;font-size:11px;font-weight:600;background:var(--soft-ash);color:var(--graphite);border:1px solid var(--hairline)}
+  .badge.video{background:#eef0ff;color:#3b46c4;border-color:#dcdffb}
+  .badge.audio{background:#e6f6f1;color:#0d7a63;border-color:#c8ece0}
+  .badge.photo{background:#fdf0e3;color:#a85b12;border-color:#f8e0c4}
+  .badge.carousel{background:#f3eafd;color:#6b2bb0;border-color:#e5d3f7}
+  .badge.voice{background:#eef0ff;color:#3b46c4;border-color:#dcdffb}
+  .badge.video_note{background:#e6f6f1;color:#0d7a63;border-color:#c8ece0}
+  .thumb{width:88px;height:56px;object-fit:cover;border-radius:0;background:var(--soft-ash);display:block;border:1px solid var(--hairline)}
+  .thumb.sq{width:44px;height:44px}
+  .thumb.wrap{position:relative;cursor:pointer}
+  .thumb.wrap::after{
+    content:'▶';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(20,20,20,.45);color:#fff;font-size:16px;font-weight:700;
+  }
+  .tiny{color:var(--muted);font-size:12px}
+  .mono{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:12px;color:var(--graphite)}
+  .url-cell{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .avatar-lg{width:88px;height:88px;object-fit:cover;border-radius:0;background:var(--soft-ash);border:1px solid var(--hairline)}
+  .avatar-md{width:44px;height:44px;object-fit:cover;border-radius:0;background:var(--soft-ash);border:1px solid var(--hairline);flex-shrink:0}
+  .profile{display:flex;gap:24px;align-items:center;margin-bottom:32px;flex-wrap:wrap}
+  .profile h1{font-size:24px;font-weight:700;letter-spacing:-.3px}
+  .profile .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--graphite);font-size:13px;margin-bottom:20px}
+  .back:hover{color:var(--accent)}
+  .empty{padding:48px 24px;text-align:center;color:var(--muted);font-size:13px}
+  .toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .toolbar select,.toolbar input{padding:9px 14px;border:1px solid var(--hairline);border-radius:0;background:var(--soft-ash);font-family:inherit;font-size:13px;color:var(--charcoal)}
+  .toolbar select:focus,.toolbar input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:16px}
+  .pager .info{color:var(--muted);font-size:12px;margin-right:auto}
+  .grid-users{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .user-card{border:1px solid var(--hairline);border-radius:0;padding:18px;transition:border-color .15s,transform .15s;background:#fff}
+  .user-card:hover{border-color:var(--charcoal);transform:translateY(-1px);cursor:pointer}
+  .user-card .row{display:flex;gap:14px;align-items:center}
+  .user-card .u-name{font-weight:600;font-size:14px}
+  .user-card .u-meta{color:var(--muted);font-size:12px;margin-top:2px}
+  .user-card .u-foot{display:flex;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline);font-size:12px;color:var(--graphite)}
+  .bars{margin-top:8px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:12px}
+  .bar-row .lab{width:130px;color:var(--graphite)}
+  .bar-row .track{flex:1;height:8px;background:var(--soft-ash)}
+  .bar-row .fill{height:8px;background:var(--accent)}
+  .bar-row .val{width:70px;text-align:right;color:var(--muted)}
+  .media-sheet{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .err-tag{color:var(--danger);font-size:12px;padding:4px 0}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--charcoal);color:#fff;padding:12px 22px;border-radius:50px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+  .toast.show{opacity:1}
+  /* transcription cards */
+  .tr-list{display:flex;flex-direction:column;gap:14px}
+  .tr-card{border:1px solid var(--hairline);border-radius:0;padding:20px 22px;background:#fff}
+  .tr-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .tr-head .who{flex:1;min-width:160px}
+  .tr-head .who .nm{font-weight:600;font-size:14px}
+  .tr-head .who .tg{color:var(--muted);font-size:12px}
+  .tr-text{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--graphite);background:var(--soft-ash);border:1px solid var(--hairline);padding:16px;max-height:220px;overflow:auto;line-height:1.6}
+  .tr-text.open{max-height:none}
+  .tr-player{margin-top:14px}
+  .tr-player audio,.tr-player video{width:100%;max-width:460px;display:block}
+  .tr-foot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .toggle-text{background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:0}
+  /* lightbox */
+  .lb{position:fixed;inset:0;background:rgba(15,15,15,.92);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+  .lb.show{display:flex;animation:fade .15s ease}
+  .lb-box{background:#fff;max-width:920px;width:100%;max-height:92vh;display:flex;flex-direction:column;border-radius:0;overflow:hidden}
+  .lb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--hairline)}
+  .lb-head .t{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--graphite);padding:0 4px;line-height:1}
+  .lb-close:hover{color:var(--charcoal)}
+  .lb-body{position:relative;flex:1;background:#000;display:flex;align-items:center;justify-content:center;min-height:300px}
+  .lb-body video,.lb-body img{max-width:100%;max-height:calc(92vh - 140px);display:block}
+  .lb-body audio{width:100%;max-width:520px;padding:20px}
+  .lb-arrow{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:18px;cursor:pointer}
+  .lb-arrow:hover{background:rgba(255,255,255,.3)}
+  .lb-prev{left:12px}
+  .lb-next{right:12px}
+  .lb-dots{display:flex;gap:6px;justify-content:center;padding:10px;background:var(--soft-ash)}
+  .lb-dots i{width:8px;height:8px;border-radius:50%;background:var(--hairline)}
+  .lb-dots i.on{background:var(--accent)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--hairline);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* API console */
+  .api-card{border:1px solid var(--hairline);border-radius:0;padding:20px;margin-bottom:16px;background:#fff}
+  .api-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .api-title code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--soft-ash);border:1px solid var(--hairline);padding:3px 10px;border-radius:50px;color:var(--accent)}
+  .api-title b{font-size:14px}
+  .api-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .api-row input,.api-row select,.api-row textarea{padding:9px 12px;border:1px solid var(--hairline);border-radius:0;background:var(--soft-ash);font-family:inherit;font-size:13px;color:var(--charcoal)}
+  .api-row input:focus,.api-row select:focus,.api-row textarea:focus{outline:none;border-color:var(--accent);background:#fff}
+  .api-file{font-size:12px;color:var(--muted);padding-top:8px}
+  .api-out{margin-top:14px;background:var(--soft-ash);border:1px solid var(--hairline);border-radius:0;padding:14px 16px;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.6;max-height:340px;overflow:auto;font-family:ui-monospace,Consolas,monospace;color:var(--graphite)}
+  .api-out a{color:var(--accent);text-decoration:underline}
+  .api-img{max-width:200px;border:1px solid var(--hairline);margin-top:10px;display:block}
+  @media (max-width:760px){
+    .topbar{padding:14px 16px;gap:12px;flex-wrap:wrap}
+    .nav{order:3;width:100%;overflow-x:auto;gap:4px}
+    main{padding:24px 16px 60px}
+    .pagehead h1{font-size:22px}
+    .pagehead{flex-wrap:wrap}
+    .grid-users{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+    .user-card .row{flex-direction:column;align-items:flex-start}
+    .user-card .avatar-lg{width:64px;height:64px}
+    .stat .k{font-size:26px}
+    /* tables -> cards */
+    .resp thead{display:none}
+    .resp tbody tr{display:block;border:1px solid var(--hairline);margin-bottom:12px;padding:2px 0}
+    .resp tbody td{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--hairline);padding:10px 14px}
+    .resp tbody td::before{content:attr(data-label);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+    .resp tbody td:last-child{border-bottom:none}
+    .resp .url-cell{max-width:52vw}
+    .thumb{width:72px;height:46px}
+    .lb{padding:0}
+    .lb-box{max-height:100vh;height:100%}
+    .lb-body{min-height:0}
+    .lb-body video,.lb-body img{max-height:calc(100vh - 130px)}
+  }
+  @media (max-width:760px){
+    .topbar{flex-wrap:nowrap;position:sticky}
+    .nav{
+      display:none;order:0;position:fixed;top:0;right:0;bottom:0;width:260px;flex-direction:column;
+      background:var(--bone);border-left:1px solid var(--hairline);padding:80px 12px 20px;overflow-y:auto;
+      z-index:20;box-shadow:none;
+    }
+    .nav.open{display:flex}
+    .nav a{padding:13px 14px;border-radius:0;font-size:14px;border-bottom:1px solid var(--hairline)}
+    .burger{display:flex;order:-1}
+    .brand{margin-right:auto}
+  }
+  /* НАСТРОЙКИ: строка с тумблером */
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .set-title{font-size:15px;font-weight:600;margin-bottom:4px}
+  .set-desc{font-size:13px;color:#6b6b6b;max-width:560px;line-height:1.5}
+  .set-meta{font-size:12px;color:#8a837f;margin-top:10px;font-family:'SF Mono',Consolas,monospace;word-break:break-all}
+  .switch{position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .slider{position:absolute;cursor:pointer;inset:0;background:#d9d4cf;border-radius:50px;transition:.2s}
+  .switch .slider:before{content:"";position:absolute;height:22px;width:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch input:checked+.slider{background:var(--accent)}
+  .switch input:checked+.slider:before{transform:translateX(20px)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="burger" id="burger" onclick="toggleMenu()" aria-label="Меню"><span></span><span></span><span></span></button>
+  <div class="brand"><b>dreamDownloader</b><span>admin</span></div>
+  <nav class="nav" id="mainNav">
+    <a href="#overview" data-view="overview" class="active">Обзор</a>
+    <a href="#users" data-view="users">Пользователи</a>
+    <a href="#downloads" data-view="downloads">Скачивания</a>
+    <a href="#transcriptions" data-view="transcriptions">Расшифровки</a>
+    <a href="#activity" data-view="activity">Активность</a>
+    <a href="#settings" data-view="settings">Настройки</a>
+    <a href="#api" data-view="api">API</a>
+  </nav>
+  <div class="topright">
+    <button class="pill pill-dark" onclick="logout()">Выйти</button>
+  </div>
+</div>
+<div class="nav-overlay" id="navOverlay" onclick="toggleMenu()"></div>
+
+<main>
+  <!-- ОБЗОР -->
+  <section id="view-overview" class="view active">
+    <div class="pagehead">
+      <div>
+        <h1>Обзор</h1>
+        <p>Сводные метрики по системе</p>
+      </div>
+      <button class="pill pill-outline" onclick="loadStats()">Обновить</button>
+    </div>
+    <div class="stats" id="statCards"></div>
+
+    <h2 class="section">За сегодня</h2>
+    <div class="stats" id="todayCards"></div>
+
+    <h2 class="section">Типы скачиваний</h2>
+    <div class="card"><div class="bars" id="typeBars"></div></div>
+
+    <h2 class="section">Последние скачивания</h2>
+    <div class="card">
+      <table class="resp" id="recentTable">
+        <thead><tr><th>Файл</th><th>Тип</th><th>Пользователь</th><th>Когда</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="recentEmpty" style="display:none">Скачиваний пока нет</div>
+    </div>
+  </section>
+
+  <!-- ПОЛЬЗОВАТЕЛИ -->
+  <section id="view-users" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>Пользователи</h1>
+        <p id="usersCount">Все пользователи бота</p>
+      </div>
+    </div>
+    <div class="grid-users" id="usersGrid"></div>
+    <div class="empty" id="usersEmpty" style="display:none">Пользователей пока нет</div>
+  </section>
+
+  <!-- ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ -->
+  <section id="view-profile" class="view">
+    <a class="back" href="#users" onclick="showView('users')">← К списку пользователей</a>
+    <div id="profileHead"></div>
+
+    <div class="tabs" id="profileTabs">
+      <button class="tab active" onclick="profileTab('dl')">Скачивания</button>
+      <button class="tab" onclick="profileTab('tr')">Расшифровки</button>
+    </div>
+
+    <div id="profileDlPanel">
+      <div class="card">
+        <table class="resp">
+          <thead><tr><th>Файл</th><th>Тип</th><th>Когда</th><th></th></tr></thead>
+          <tbody id="profileTable"></tbody>
+        </table>
+        <div class="empty" id="profileEmpty" style="display:none">У пользователя пока нет скачиваний</div>
+      </div>
+    </div>
+
+    <div id="profileTrPanel" style="display:none">
+      <div class="tr-list" id="profileTr"></div>
+      <div class="empty" id="profileTrEmpty" style="display:none">Расшифровок нет</div>
+    </div>
+  </section>
+
+  <!-- СКАЧИВАНИЯ -->
+  <section id="view-downloads" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>Скачивания</h1>
+        <p id="dlCount">Все загруженные файлы</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select id="platformFilter" onchange="loadDownloads(0)">
+        <option value="">Все платформы</option>
+        <option value="instagram.com">Instagram</option>
+        <option value="tiktok.com">TikTok</option>
+        <option value="youtube.com">YouTube</option>
+        <option value="soundcloud.com">SoundCloud</option>
+      </select>
+    </div>
+    <div class="card">
+      <table class="resp" id="dlTable">
+        <thead><tr><th>Файл</th><th>Тип</th><th>Пользователь</th><th>Платформа</th><th>Когда</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="dlEmpty" style="display:none">Скачиваний нет</div>
+    </div>
+    <div class="pager">
+      <span class="info" id="dlInfo"></span>
+      <button class="pill pill-outline" onclick="loadDownloads(-1)">←</button>
+      <button class="pill pill-outline" onclick="loadDownloads(1)">→</button>
+    </div>
+  </section>
+
+  <!-- РАСШИФРОВКИ -->
+  <section id="view-transcriptions" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>Расшифровки</h1>
+        <p id="trCount">Голосовые и текстовые расшифровки</p>
+      </div>
+    </div>
+    <div class="tr-list" id="trList"></div>
+    <div class="empty" id="trEmpty" style="display:none">Расшифровок пока нет</div>
+    <div class="pager">
+      <span class="info" id="trInfo"></span>
+      <button class="pill pill-outline" onclick="loadTr(-1)">←</button>
+      <button class="pill pill-outline" onclick="loadTr(1)">→</button>
+    </div>
+  </section>
+
+  <!-- АКТИВНОСТЬ -->
+  <section id="view-activity" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>Активность</h1>
+        <p id="actCount">Все действия: скачивания, конверсии, саммари, очистка, QR</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select id="actKindFilter" onchange="loadAct(0)">
+        <option value="">Все типы</option>
+        <option value="download">Скачивания</option>
+        <option value="convert">Конверсии</option>
+        <option value="transcription">Расшифровки</option>
+        <option value="summary">Саммари</option>
+        <option value="clean">Приведение в порядок</option>
+        <option value="qr-make">QR генерация</option>
+        <option value="qr-decode">QR декод</option>
+      </select>
+      <button class="pill pill-outline" id="actTodayBtn" onclick="toggleActToday()">За сегодня</button>
+    </div>
+    <div class="tr-list" id="actList"></div>
+    <div class="empty" id="actEmpty" style="display:none">Активности пока нет</div>
+    <div class="pager">
+      <span class="info" id="actInfo"></span>
+      <button class="pill pill-outline" onclick="loadAct(-1)">←</button>
+      <button class="pill pill-outline" onclick="loadAct(1)">→</button>
+    </div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section id="view-settings" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>Настройки</h1>
+        <p>Конфигурация сервиса</p>
+      </div>
+      <button class="pill pill-outline" onclick="loadSettings()">Обновить</button>
+    </div>
+
+    <h2 class="section">Голос → текст</h2>
+    <div class="card">
+      <div class="set-row">
+        <div class="set-info">
+          <div class="set-title">Распознавание через dreamASR</div>
+          <div class="set-desc" id="sttDesc">Загрузка…</div>
+          <div class="set-meta" id="sttMeta"></div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="sttToggle" onchange="sttSwitch(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- API -->
+  <section id="view-api" class="view">
+    <div class="pagehead">
+      <div>
+        <h1>API</h1>
+        <p>Прямой доступ ко всем REST-методам сервиса</p>
+      </div>
+      <button class="pill pill-outline" onclick="apiHealth()">GET /health</button>
+    </div>
+    <div class="api-out" id="api-health"></div>
+    <h2 class="section">Методы</h2>
+    <div id="apiList"></div>
+  </section>
+</main>
+
+<!-- ЛАЙТБОКС -->
+<div class="lb" id="lightbox">
+  <div class="lb-box">
+    <div class="lb-head">
+      <span class="t" id="lbTitle"></span>
+      <button class="lb-close" onclick="closeLB()">✕</button>
+    </div>
+    <div class="lb-body" id="lbBody"></div>
+    <div class="lb-dots" id="lbDots" style="display:none"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PAGE = 100;
+let dlOffset = 0;
+let trOffset = 0;
+
+const PLATFORM_LABELS = {
+  'instagram.com':'Instagram','tiktok.com':'TikTok','vt.tiktok.com':'TikTok',
+  'youtube.com':'YouTube','youtu.be':'YouTube','soundcloud.com':'SoundCloud','other':'Другое'
+};
+const TYPE_LABELS = {video:'Видео',audio:'Аудио',photo:'Фото',carousel:'Карусель'};
+const ACT_LABELS = {
+  download:{t:'Скачивание',c:'audio'},
+  convert:{t:'Конверсия',c:'video'},
+  transcription:{t:'Расшифровка',c:'voice'},
+  summary:{t:'Саммари',c:'carousel'},
+  clean:{t:'В порядок',c:'video_note'},
+  'qr-make':{t:'QR генерация',c:'photo'},
+  'qr-decode':{t:'QR декод',c:'photo'}
+};
+
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const dt=new Date(d);
+  if(isNaN(dt)) return esc(d);
+  const p=n=>String(n).padStart(2,'0');
+  return dt.getFullYear()+'-'+p(dt.getMonth()+1)+'-'+p(dt.getDate())+' '+p(dt.getHours())+':'+p(dt.getMinutes());
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+function platformLabel(u){
+  u=(u||'').toLowerCase();
+  return PLATFORM_LABELS[u]||'Другое';
+}
+function typeBadge(t){
+  return '<span class="badge '+(t||'')+'">'+(TYPE_LABELS[t]||t||'—')+'</span>';
+}
+
+/* ---------- LIGHTBOX ---------- */
+let lbItems=[], lbIdx=0;
+function openLB(items,idx){
+  if(!items||!items.length) return;
+  lbItems=items; lbIdx=idx||0;
+  const lb=document.getElementById('lightbox');
+  lb.classList.add('show');
+  renderLB();
+}
+function renderLB(){
+  const it=lbItems[lbIdx];
+  document.getElementById('lbTitle').textContent=it.title||'';
+  const b=document.getElementById('lbBody');
+  let html='';
+  if(it.kind==='video') html='<video controls autoplay playsinline src="'+it.src+'"></video>';
+  else if(it.kind==='audio') html='<audio controls autoplay src="'+it.src+'"></audio>';
+  else html='<img src="'+it.src+'" alt="">';
+  const arrows = lbItems.length>1
+    ? '<button class="lb-arrow lb-prev" onclick="lbStep(-1)">‹</button><button class="lb-arrow lb-next" onclick="lbStep(1)">›</button>'
+    : '';
+  b.innerHTML=arrows+html;
+  const dots=document.getElementById('lbDots');
+  if(lbItems.length>1){
+    dots.style.display='flex';
+    dots.innerHTML=lbItems.map((_,i)=>'<i class="'+(i===lbIdx?'on':'')+'"></i>').join('');
+  } else dots.style.display='none';
+}
+function lbStep(dir){
+  lbIdx=(lbIdx+dir+lbItems.length)%lbItems.length;
+  renderLB();
+}
+function closeLB(){document.getElementById('lightbox').classList.remove('show');}
+document.getElementById('lightbox').addEventListener('click',e=>{if(e.target.id==='lightbox')closeLB();});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lightbox').classList.contains('show'))return;
+  if(e.key==='Escape')closeLB();
+  if(e.key==='ArrowRight')lbStep(1);
+  if(e.key==='ArrowLeft')lbStep(-1);
+});
+/* Медиа-объекты для лайтбокса из скачивания */
+function mediaItems(d){
+  const n=Math.min(d.count||1,4);
+  const out=[];
+  const base='/admin/media/'+d.cache_id;
+  for(let i=0;i<n;i++){
+    const url=base+(i>0?'?index='+i:'');
+    if(d.media_type==='video') out.push({kind:'video',src:url+'?open=1',title:d.title||d.url});
+    else if(d.media_type==='audio') out.push({kind:'audio',src:url+'?open=1',title:d.title||d.url});
+    else out.push({kind:'image',src:url,title:d.title||d.url});
+  }
+  return out;
+}
+/* Превью-клетка: клик открывает лайтбокс */
+function thumbCell(d){
+  const n=Math.min(d.count||1,4);
+  const url='/admin/thumb/'+d.cache_id+'?index=0';
+  if(d.media_type==='audio'){
+    return '<div class="media-sheet"><div class="thumb" style="display:flex;align-items:center;justify-content:center;color:#8a837f;font-size:11px;cursor:pointer" onclick="openLB(mediaItemsByCache('+d.cache_id+'),0)">MP3</div></div>';
+  }
+  return '<div class="media-sheet">'+
+    '<div class="thumb wrap" onclick="openLB(mediaItemsByCache('+d.cache_id+'),0)"><img class="thumb" src="'+url+'" loading="lazy" alt=""></div>'+
+    '<button class="pill pill-outline pill-sm" onclick="openLB(mediaItemsByCache('+d.cache_id+'),0)">Открыть</button>'+
+    '</div>';
+}
+/* Кэш медиа-инфо по cache_id для кнопок внутри шаблонов */
+const mediaCache={};
+function mediaItemsByCache(cid){
+  const d=mediaCache[cid];
+  return d?mediaItems(d):[];
+}
+/* открыть оригинал из расшифровки (по cache_id) */
+async function openCacheMedia(cid){
+  let d=mediaCache[cid];
+  if(!d){
+    const j=await api('/admin/api/downloads/'+cid);
+    if(!j||!j.success) return toast('Не удалось получить файл');
+    d={cache_id:cid,media_type:j.media_type,count:j.count,url:''};
+    mediaCache[cid]=d;
+  }
+  openLB(mediaItems(d),0);
+}
+
+async function api(path){
+  const r=await fetch(path);
+  if(r.status===401){location.href='/admin/login';return null;}
+  const j=await r.json().catch(()=>null);
+  return j;
+}
+
+/* ---------- НАСТРОЙКИ (STT) ---------- */
+async function loadSettings(){
+  const j=await api('/admin/api/stt');
+  if(!j||!j.success) return;
+  const t=document.getElementById('sttToggle');
+  t.checked=!!j.enabled;
+  document.getElementById('sttDesc').textContent=j.enabled
+    ?'Аудио уходит в локальный сервис dreamASR (роутер auto: Groq Whisper и др.). Библиотека SpeechRecognition не загружается.'
+    :'Работает локальная библиотека SpeechRecognition (Google Web Speech). dreamASR отключён.';
+  document.getElementById('sttMeta').textContent='endpoint: '+j.url+' · model: '+j.model+' · language: '+j.language+' · сейчас: '+j.provider;
+}
+async function sttSwitch(on){
+  try{
+    const r=await fetch('/admin/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:on})});
+    if(r.status===401){location.href='/admin/login';return;}
+    const j=await r.json().catch(()=>null);
+    if(!j||!j.success) toast('Не удалось сохранить настройку');
+    else toast(on?'Распознавание: dreamASR API':'Распознавание: локальная библиотека');
+  }catch(e){ toast('Ошибка сохранения настройки'); }
+  loadSettings();
+}
+
+function showView(name){
+  if(!name) return;
+  if(name!=='profile' && location.hash !== '#'+name) history.replaceState(null,'','#'+name);
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const v=document.getElementById('view-'+name);
+  if(v) v.classList.add('active');
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===name));
+  closeMenu();
+  if(name==='overview') loadStats();
+  if(name==='users') loadUsers();
+  if(name==='downloads') loadDownloads(0);
+  if(name==='transcriptions') loadTr(0);
+  if(name==='activity') loadAct(0);
+  if(name==='settings') loadSettings();
+  if(name==='api') buildApiPage();
+}
+function initView(){
+  const h=(location.hash||'').replace('#','');
+  const views=['overview','users','downloads','transcriptions','activity','settings','api'];
+  if(h.indexOf('profile/')===0){
+    const id=parseInt(h.split('/')[1],10);
+    if(id) return openProfile(id);
+  }
+  showView(views.indexOf(h)>-1?h:'overview');
+}
+window.addEventListener('hashchange',initView);
+
+/* ---------- MOBILE MENU ---------- */
+function toggleMenu(){
+  const nav=document.getElementById('mainNav');
+  const ov=document.getElementById('navOverlay');
+  const open=!nav.classList.contains('open');
+  nav.classList.toggle('open',open);
+  document.getElementById('burger').classList.toggle('open',open);
+  ov.style.display=open&&window.innerWidth<=760?'block':'none';
+}
+function closeMenu(){
+  document.getElementById('mainNav').classList.remove('open');
+  document.getElementById('burger').classList.remove('open');
+  document.getElementById('navOverlay').style.display='none';
+}
+window.addEventListener('resize',()=>{if(window.innerWidth>760)closeMenu();});
+
+/* ---------- ОБЗОР ---------- */
+async function loadStats(){
+  const j=await api('/admin/api/stats');
+  if(!j) return;
+  const s=j.stats||{};
+  document.getElementById('statCards').innerHTML=[
+    ['users','Пользователей',s.users||0,false],
+    ['total_downloads','Всего скачиваний',s.total_downloads||0,false],
+    ['downloads_today','За сегодня',s.downloads_today||0,false],
+    ['transcriptions','Расшифровок',s.transcriptions||0,true],
+    ['summaries','Саммари',s.summaries||0,true],
+    ['local_files','Локальных файлов',s.local_files||0,true]
+  ].map(x=>'<div class="stat'+(x[3]?' sage':'')+'"><div class="k">'+x[2]+'</div><div class="l">'+x[1]+'</div></div>').join('');
+
+  const byType=s.by_type||{};
+  const order=['video','audio','photo','carousel'];
+  const total=order.reduce((a,k)=>a+(byType[k]||0),0)||1;
+  document.getElementById('typeBars').innerHTML=order.filter(k=>(byType[k]||0)>0).map(k=>{
+    const pct=Math.round((byType[k]||0)/total*100);
+    return '<div class="bar-row"><span class="lab">'+(TYPE_LABELS[k]||k)+'</span>'+
+      '<div class="track"><div class="fill" style="width:'+pct+'%"></div></div>'+
+      '<span class="val">'+(byType[k]||0)+'</span></div>';
+  }).join('')||'<div class="empty">Нет данных</div>';
+
+  // За сегодня: кто и что сделал
+  const today=s.today||{};
+  const tStat=(id,v,l,cls)=>'<div class="stat'+(cls?' sage':'')+'"><div class="k">'+v+'</div><div class="l">'+l+'</div></div>';
+  document.getElementById('todayCards').innerHTML=[
+    tStat('t1',today.download_cache||0,'Скачиваний сегодня'),
+    tStat('t2',(today.transcription_db||0)+(today.transcription||0),'Расшифровок сегодня'),
+    tStat('t3',today.summary||0,'Саммари сегодня'),
+    tStat('t4',today.convert||0,'Конверсий сегодня'),
+    tStat('t5',today.clean||0,'«В порядок» сегодня'),
+    tStat('t6',(today['qr-make']||0)+(today['qr-decode']||0),'QR сегодня')
+  ].join('');
+
+  const tb=document.querySelector('#recentTable tbody');
+  tb.innerHTML=(j.recent||[]).map(d=>{
+    mediaCache[d.cache_id]=d;
+    const name=(d.user_name||'').trim()||(d.username?'@'+d.username:'ID '+d.uploader_id);
+    return '<tr>'+
+      '<td data-label="Файл" class="url-cell mono" title="'+esc(d.url)+'">'+esc(d.url)+'</td>'+
+      '<td data-label="Тип">'+typeBadge(d.media_type)+'</td>'+
+      '<td data-label="Пользователь"><a href="#users" onclick="openProfile('+d.uploader_id+')">'+esc(name)+'</a></td>'+
+      '<td data-label="Когда" class="tiny">'+fmtDate(d.created_at)+'</td>'+
+      '<td data-label="Медиа">'+thumbCell(d)+'</td></tr>';
+  }).join('');
+  document.getElementById('recentEmpty').style.display=(j.recent||[]).length?'none':'block';
+}
+
+/* ---------- ПОЛЬЗОВАТЕЛИ ---------- */
+async function loadUsers(){
+  const j=await api('/admin/api/users');
+  if(!j) return;
+  const users=j.users||[];
+  document.getElementById('usersCount').textContent=users.length+' пользователей';
+  document.getElementById('usersGrid').innerHTML=users.map(u=>{
+    const name=(u.first_name||'')+' '+(u.last_name||'');
+    return '<div class="user-card" onclick="openProfile('+u.telegram_id+')">'+
+      '<div class="row"><img class="avatar-lg" src="/admin/avatar/'+u.telegram_id+'" loading="lazy" alt="">'+
+      '<div><div class="u-name">'+esc(name.trim()||'Пользователь')+'</div>'+
+      '<div class="u-meta">'+(u.username?'@'+esc(u.username)+' · ':'')+esc(u.telegram_id)+'</div>'+
+      '<div class="u-meta">Регистрация: '+fmtDate(u.registration_date)+'</div></div></div>'+
+      '<div class="u-foot"><span>Скачиваний: <b>'+u.downloads+'</b></span><span>Расшифровок: '+u.transcriptions+'</span></div>'+
+      '</div>';
+  }).join('');
+  document.getElementById('usersEmpty').style.display=users.length?'none':'block';
+}
+
+async function openProfile(id){
+  const j=await api('/admin/api/users/'+id);
+  if(!j) return;
+  const u=j.user||{};
+  const name=((u.first_name||'')+' '+(u.last_name||'')).trim();
+  const dlCount=(j.downloads||[]).length;
+  document.getElementById('profileHead').innerHTML=
+    '<div class="profile"><img class="avatar-lg" src="/admin/avatar/'+u.telegram_id+'" alt="">'+
+    '<div><h1>'+esc(name.trim()||'Пользователь')+'</h1>'+
+    '<div class="sub">'+(u.username?'@'+esc(u.username)+' · ':'')+'ID '+esc(u.telegram_id)+' · язык '+(u.language_code||'—')+'</div>'+
+    '<div class="sub">Регистрация: '+fmtDate(u.registration_date)+' · скачиваний: '+u.downloads+' · расшифровок: '+u.transcriptions+'</div></div></div>';
+  const tb=document.getElementById('profileTable');
+  tb.innerHTML=(j.downloads||[]).map(d=>{
+    mediaCache[d.cache_id]=d;
+    return '<tr><td data-label="Файл" class="url-cell mono" title="'+esc(d.url)+'">'+esc(d.url)+'</td>'+
+    '<td data-label="Тип">'+typeBadge(d.media_type)+'</td><td data-label="Когда" class="tiny">'+fmtDate(d.created_at)+'</td>'+
+    '<td data-label="Медиа">'+thumbCell(d)+'</td></tr>';
+  }).join('');
+  document.getElementById('profileEmpty').style.display=dlCount?'none':'block';
+
+  const tj=await api('/admin/api/users/'+id+'/transcriptions');
+  const trs=(tj&&tj.transcriptions)||[];
+  document.getElementById('profileTr').innerHTML=trs.map(trCard).join('');
+  document.getElementById('profileTrEmpty').style.display=trs.length?'none':'block';
+
+  document.querySelectorAll('#profileTabs .tab')[0].textContent='Скачивания ('+dlCount+')';
+  document.querySelectorAll('#profileTabs .tab')[1].textContent='Расшифровки ('+trs.length+')';
+  profileTab(profileTabMode);
+  history.replaceState(null,'','#profile/'+id);
+  showView('profile');
+}
+
+/* ---------- PROFILE TABS ---------- */
+let profileTabMode='dl';
+function profileTab(mode){
+  profileTabMode=mode;
+  const tabs=document.querySelectorAll('#profileTabs .tab');
+  tabs[0].classList.toggle('active',mode==='dl');
+  tabs[1].classList.toggle('active',mode==='tr');
+  document.getElementById('profileDlPanel').style.display=mode==='dl'?'block':'none';
+  document.getElementById('profileTrPanel').style.display=mode==='tr'?'block':'none';
+}
+
+/* ---------- СКАЧИВАНИЯ ---------- */
+async function loadDownloads(dir){
+  if(dir===0) dlOffset=0; else dlOffset+=dir*PAGE;
+  if(dlOffset<0) dlOffset=0;
+  const platform=document.getElementById('platformFilter').value;
+  const q=new URLSearchParams({limit:PAGE,offset:dlOffset});
+  if(platform) q.set('platform',platform);
+  const j=await api('/admin/api/downloads?'+q.toString());
+  if(!j) return;
+  const dls=j.downloads||[];
+  const tb=document.getElementById('dlTable');
+  tb.innerHTML=dls.map(d=>{
+    mediaCache[d.cache_id]=d;
+    const name=(d.user_name||'').trim()||(d.username?'@'+d.username:'ID '+d.uploader_id);
+    return '<tr>'+
+      '<td data-label="Файл" class="url-cell mono" title="'+esc(d.url)+'">'+esc(d.url)+'</td>'+
+      '<td data-label="Тип">'+typeBadge(d.media_type)+'</td>'+
+      '<td data-label="Пользователь"><a href="#profile" onclick="openProfile('+d.uploader_id+')">'+esc(name)+'</a></td>'+
+      '<td data-label="Платформа"><span class="badge">'+platformLabel(d.platform)+'</span></td>'+
+      '<td data-label="Когда" class="tiny">'+fmtDate(d.created_at)+'</td>'+
+      '<td data-label="Медиа">'+thumbCell(d)+'</td></tr>';
+  }).join('');
+  document.getElementById('dlEmpty').style.display=dls.length?'none':'block';
+  document.getElementById('dlInfo').textContent='Показано '+dlOffset+1+'–'+(dlOffset+dls.length);
+}
+
+/* ---------- РАСШИФРОВКИ ---------- */
+async function loadTr(dir){
+  if(dir===0) trOffset=0; else trOffset+=dir*PAGE;
+  if(trOffset<0) trOffset=0;
+  const j=await api('/admin/api/transcriptions?limit='+PAGE+'&offset='+trOffset);
+  if(!j) return;
+  const trs=j.transcriptions||[];
+  document.getElementById('trCount').textContent=(j.total||0)+' расшифровок';
+  document.getElementById('trList').innerHTML=trs.map(trCard).join('');
+  document.getElementById('trEmpty').style.display=trs.length?'none':'block';
+  document.getElementById('trInfo').textContent='Показано '+trOffset+1+'–'+(trOffset+trs.length);
+}
+function trCard(t){
+  const name=(t.user_name||'').trim()||(t.username?'@'+t.username:'ID '+t.user_id);
+  const typeLabel = t.voice_type==='video_note'?'Видеосообщение':(t.cache_id?'Из файла':'Голосовое');
+  const typeCls = t.voice_type==='video_note'?'video_note':(t.cache_id?'audio':'voice');
+  let player='';
+  if(t.has_audio){
+    if(t.voice_type==='video_note'){
+      player='<div class="tr-player"><video controls playsinline preload="none" src="/admin/voice/'+t.id+'"></video></div>';
+    } else {
+      player='<div class="tr-player"><audio controls preload="none" src="/admin/voice/'+t.id+'"></audio></div>';
+    }
+  } else if(t.cache_id){
+    player='<div class="tr-foot"><button class="pill pill-accent pill-sm" onclick="openCacheMedia('+t.cache_id+')">▶ Открыть исходный файл</button></div>';
+  }  return '<div class="tr-card">'+
+    '<div class="tr-head"><img class="avatar-md" src="/admin/avatar/'+t.user_id+'" loading="lazy" alt="">'+
+    '<div class="who"><div class="nm">'+esc(name)+'</div><div class="tg">'+fmtDate(t.created_at)+'</div></div>'+
+    '<span class="badge '+typeCls+'">'+typeLabel+'</span></div>'+
+    '<div class="tr-text" id="trt_'+t.id+'">'+esc(t.text)+'</div>'+
+    '<div class="tr-foot"><button class="toggle-text" onclick="var e=document.getElementById(\'trt_'+t.id+'\');e.classList.toggle(\'open\');this.textContent=e.classList.contains(\'open\')?\'Свернуть\':\'Показать полностью\';"><span>Раскрыть текст</span></button></div>'+
+    player+
+    '</div>';
+}
+
+function logout(){
+  fetch('/admin/logout',{method:'POST'}).then(()=>location.href='/admin/login');
+}
+
+/* ---------- АКТИВНОСТЬ ---------- */
+let actOffset = 0;
+let actToday = false;
+function toggleActToday(){
+  actToday=!actToday;
+  const b=document.getElementById('actTodayBtn');
+  b.classList.toggle('pill-dark',actToday);
+  loadAct(0);
+}
+async function loadAct(dir){
+  if(dir===0) actOffset=0; else actOffset+=dir*PAGE;
+  if(actOffset<0) actOffset=0;
+  const kind=document.getElementById('actKindFilter').value;
+  const q=new URLSearchParams({limit:PAGE,offset:actOffset});
+  if(kind) q.set('kind',kind);
+  if(actToday) q.set('today','1');
+  const j=await api('/admin/api/activities?'+q.toString());
+  if(!j) return;
+  const acts=j.activities||[];
+  document.getElementById('actCount').textContent=(j.total||0)+' действий'+(actToday?' за сегодня':'');
+  document.getElementById('actList').innerHTML=acts.map(actCard).join('');
+  document.getElementById('actEmpty').style.display=acts.length?'none':'block';
+  document.getElementById('actInfo').textContent='Показано '+actOffset+1+'–'+(actOffset+acts.length);
+}
+function actSourceLabel(a){
+  const s=a.source||'';
+  if(a.kind==='download') return s.startsWith('file_id:')?'file_id:'+s.slice(8).slice(0,20)+'…':esc(s);
+  if(a.kind==='qr-make'||a.kind==='qr-decode') return 'API';
+  return esc(s||'—');
+}
+function actCard(a){
+  const L=ACT_LABELS[a.kind]||{t:esc(a.kind),c:''};
+  const name=(a.user_name||'').trim()||(a.username?'@'+a.username:('ID '+a.user_id));
+  let body='';
+  if(a.kind==='download'){
+    body='<div class="tr-text"><span class="mono">'+actSourceLabel(a)+'</span></div>';
+  } else if(a.text){
+    body='<div class="tr-text">'+esc(a.text.length>600?a.text.slice(0,600)+'…':a.text)+'</div>';
+  } else {
+    body='<div class="tr-text"><span class="tiny">'+actSourceLabel(a)+'</span></div>';
+  }
+  let player='';
+  if(a.file_id){
+    player='<div class="tr-player"><audio controls preload="none" src="/admin/activity/'+a.id+'"></audio></div>';
+  }
+  return '<div class="tr-card">'+
+    '<div class="tr-head"><img class="avatar-md" src="/admin/avatar/'+a.user_id+'" loading="lazy" alt="">'+
+    '<div class="who"><div class="nm">'+esc(name)+'</div><div class="tg">'+fmtDate(a.created_at)+'</div></div>'+
+    '<span class="badge '+(L.c||'')+'">'+L.t+'</span></div>'+
+    body+
+    player+
+    '</div>';
+}
+
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();showView(a.dataset.view);
+}));
+
+/* ---------- API CONSOLE ---------- */
+const API_ENDPOINTS = [
+  { id:'dl', method:'POST', path:'/api/download', title:'Скачать файл',
+    body:'json',
+    params:[
+      {name:'url', label:'Ссылка (Instagram / TikTok / YouTube / SoundCloud)', type:'url'},
+      {name:'format', label:'Формат', type:'select', options:['original','mp3','note','voice']}
+    ]},
+  { id:'tr', method:'POST', path:'/api/transcribe', title:'Расшифровка в текст',
+    body:'auto',
+    params:[
+      {name:'file', label:'Файл (аудио/видео)', type:'file'},
+      {name:'url', label:'Или ссылка (когда файл не нужен)', type:'url'}
+    ]},
+  { id:'sum', method:'POST', path:'/api/summarize', title:'ИИ-саммари',
+    body:'json',
+    params:[{name:'text', label:'Текст', type:'textarea'}]},
+  { id:'clean', method:'POST', path:'/api/clean', title:'Привести текст в порядок',
+    body:'json',
+    params:[{name:'text', label:'Текст с артефактами распознавания', type:'textarea'}]},
+  { id:'qrmake', method:'POST', path:'/api/qr', title:'Создать QR-код',
+    body:'json', returns:'png',
+    params:[{name:'text', label:'Текст или ссылка', type:'text'}]},
+  { id:'qrdec', method:'POST', path:'/api/qr/decode', title:'Распознать QR-код',
+    body:'form', returns:'json',
+    params:[{name:'file', label:'Изображение с QR', type:'file'}]}
+];
+function apiVal(id,name){ const el=document.getElementById('api_'+id+'_'+name); return el?el.value:''; }
+function apiSize(b){ const mb=b/1048576; return mb>=1?mb.toFixed(2)+' МБ':Math.round(b/1024)+' КБ'; }
+function buildApiPage(){
+  const wrap=document.getElementById('apiList');
+  if(!wrap) return;
+  wrap.innerHTML=API_ENDPOINTS.map(e=>{
+    const fields=e.params.map(p=>{
+      const fid='api_'+e.id+'_'+p.name;
+      if(p.type==='file') return '<div class="api-file"><label for="'+fid+'">'+p.label+'</label><br><input type="file" id="'+fid+'"></div>';
+      if(p.type==='select') return '<select id="'+fid+'">'+p.options.map(o=>'<option>'+o+'</option>').join('')+'</select>';
+      if(p.type==='textarea') return '<textarea id="'+fid+'" placeholder="'+p.label+'" style="flex:1;min-width:260px;min-height:90px"></textarea>';
+      return '<input id="'+fid+'" type="'+(p.type||'text')+'" placeholder="'+p.label+'" style="flex:1;min-width:220px">';
+    }).join('');
+    return '<div class="api-card"><div class="api-title"><code>'+e.method+' '+e.path+'</code><b>'+e.title+'</b></div>'+
+      '<div class="api-row">'+fields+'<button class="pill pill-accent" onclick="apiSend(\''+e.id+'\')">Отправить</button></div>'+
+      '<div class="api-out" id="api_out_'+e.id+'"></div></div>';
+  }).join('');
+}
+async function apiSend(id){
+  const e=API_ENDPOINTS.find(x=>x.id===id);
+  const out=document.getElementById('api_out_'+id);
+  if(!e||!out) return;
+  out.textContent='⏳ '+e.method+' '+e.path+' ...';
+  try{
+    const fileParam=e.params.find(p=>p.type==='file');
+    const fileEl=fileParam?document.getElementById('api_'+id+'_'+fileParam.name):null;
+    const file=fileEl&&fileEl.files.length?fileEl.files[0]:null;
+    let opts;
+    const useForm=e.body==='form'||(e.body==='auto'&&file);
+    if(useForm){
+      const fd=new FormData();
+      if(file) fd.append(fileParam.name,file);
+      const uv=apiVal(id,'url');
+      if(uv) fd.append('url',uv);
+      opts={method:e.method,body:fd};
+    }else{
+      const body={};
+      e.params.filter(p=>p.type!=='file').forEach(p=>{
+        const v=apiVal(id,p.name);
+        if(v!=='') body[p.name]=v;
+      });
+      opts={method:e.method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+    }
+    const r=await fetch(e.path,opts);
+    const ct=r.headers.get('content-type')||'';
+    if(ct.includes('application/json')){
+      const j=await r.json();
+      let html='<b>HTTP '+r.status+'</b>\n'+JSON.stringify(j,null,2);
+      if(j.files&&Array.isArray(j.files)){
+        html+='\n\n<b>Файлы:</b>\n'+j.files.map(f=>'• '+f.name+' ('+apiSize(f.size)+', '+f.type+') → '+f.url).join('\n');
+      }
+      out.textContent=html;
+      if(j.files&&Array.isArray(j.files)){
+        out.innerHTML=out.innerHTML.replace(/\n/g,'<br>').replace(/(https?:\/\/\/api\/file[^\s<]+)/g,'<a href="$1" target="_blank">$1</a>');
+      }
+    }else if(ct.includes('image/')){
+      const b=await r.blob();
+      out.innerHTML='<b>HTTP '+r.status+'</b>\n<img class="api-img" src="'+URL.createObjectURL(b)+'" alt="response">';
+    }else{
+      out.textContent='HTTP '+r.status+' · '+ct+'\n'+(await r.text()).slice(0,800);
+    }
+  }catch(err){
+    out.textContent='❌ '+err.message;
+  }
+}
+async function apiHealth(){
+  const el=document.getElementById('api-health');
+  if(!el) return;
+  el.textContent='⏳ GET /health ...';
+  try{
+    const r=await fetch('/health');
+    el.textContent='HTTP '+r.status+'\n'+JSON.stringify(await r.json(),null,2);
+  }catch(err){ el.textContent='❌ '+err.message; }
+}
+initView();
+</script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+openapi: 3.1.0
+info:
+  title: Download API
+  description: >
+    Сервис скачивания контента и обработки медиа. Позволяет скачивать видео/аудио
+    из Instagram, TikTok, YouTube и SoundCloud, распознавать речь в текст,
+    делать ИИ-саммари, приводить текст в порядок и работать с QR-кодами.
+    Используется как источник инструментов для ИИ-агентов (MCP).
+  version: 1.0.0
+servers:
+  - url: https://download.ebalo.lol
+    description: Production
+  - url: http://127.0.0.1:5030
+    description: Local
+tags:
+  - name: download
+    description: Скачивание контента
+  - name: media
+    description: Обработка медиа (транскрипция, саммари)
+  - name: text
+    description: Работа с текстом
+  - name: qr
+    description: QR-коды
+  - name: system
+    description: Служебные
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Проверка доступности сервиса
+      responses:
+        "200":
+          description: Сервис работает
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/download:
+    post:
+      tags: [download]
+      operationId: downloadContent
+      summary: Скачать контент по ссылке
+      description: >
+        Скачивает контент с Instagram, TikTok, YouTube или SoundCloud.
+        При указании format конвертирует выбранный медиа-файл.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DownloadRequest"
+      responses:
+        "200":
+          description: Успешное скачивание, список файлов с прямыми ссылками
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadResponse"
+        "400":
+          description: Некорректный запрос (нет url или ссылка не поддерживается)
+        "422":
+          description: Не удалось скачать файл
+  /api/transcribe:
+    post:
+      tags: [media]
+      operationId: transcribeMedia
+      summary: Распознать речь из аудио/видео в текст
+      description: >
+        Принимает либо multipart-файл (поле file), либо JSON c полем url —
+        прямую ссылку на аудио/видео.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Аудио/видео файл
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscribeByUrlRequest"
+      responses:
+        "200":
+          description: Успешная расшифровка
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscribeResponse"
+        "400":
+          description: Нет файла и нет url
+        "422":
+          description: Не удалось распознать речь
+  /api/summarize:
+    post:
+      tags: [media]
+      operationId: summarizeText
+      summary: Сделать ИИ-саммари текста
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextRequest"
+      responses:
+        "200":
+          description: Готовое саммари
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummarizeResponse"
+        "400":
+          description: Нет текста
+        "502":
+          description: Ошибка ИИ-провайдера
+  /api/clean:
+    post:
+      tags: [text]
+      operationId: cleanText
+      summary: Привести текст в порядок (артефакты распознавания, пунктуация)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextRequest"
+      responses:
+        "200":
+          description: Исправленный текст
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CleanResponse"
+        "400":
+          description: Нет текста
+  /api/qr:
+    post:
+      tags: [qr]
+      operationId: generateQr
+      summary: Создать QR-код
+      description: Возвращает изображение PNG.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextRequest"
+      responses:
+        "200":
+          description: PNG-изображение QR-кода
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Нет текста или слишком длинный
+  /api/qr/decode:
+    post:
+      tags: [qr]
+      operationId: decodeQr
+      summary: Распознать QR-код с картинки
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Картинка с QR-кодом
+      responses:
+        "200":
+          description: Распознанный текст
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecodeQrResponse"
+        "400":
+          description: Нет файла
+        "422":
+          description: QR-код не распознан
+  /api/file/{task_id}/{filename}:
+    get:
+      tags: [download]
+      operationId: getDownloadedFile
+      summary: Скачать файл по прямой ссылке
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Файл
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Файл не найден или устарел
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        service:
+          type: string
+        status:
+          type: string
+    DownloadRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          description: Ссылка на контент (Instagram, TikTok, YouTube, SoundCloud)
+          example: https://www.instagram.com/reel/xxx
+        format:
+          type: string
+          enum: [original, mp3, voice, note]
+          default: original
+          description: original — без конвертации, mp3 — аудио, voice — голосовое, note — видеокружок
+    DownloadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        task_id:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/DownloadedFile"
+    DownloadedFile:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [video, audio, photo, image]
+        size:
+          type: integer
+          description: Размер в байтах
+        url:
+          type: string
+          description: Прямая ссылка на файл
+    TranscribeByUrlRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          description: Прямая ссылка на аудио/видео
+    TranscribeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        text:
+          type: string
+    TextRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+    SummarizeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        summary:
+          type: string
+    CleanResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        text:
+          type: string
+    DecodeQrResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        text:
+          type: string
