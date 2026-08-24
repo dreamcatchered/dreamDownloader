@@ -126,3 +126,134 @@ All secrets are read from environment variables — nothing sensitive is committ
 ## Contact
 
 Telegram: [@dreamcatch_r](https://t.me/dreamcatch_r)
+
+---
+
+# dreamDownloader (RU)
+
+Telegram-бот + REST API для скачивания медиа с YouTube, Instagram, TikTok и SoundCloud — с AI-транскрибацией и суммаризацией голоса, QR-инструментами, веб-админкой и **MCP-сервером**, позволяющим AI-агентам использовать всё это как инструменты.
+
+Отправьте ссылку — получите файл.
+
+## Возможности
+
+- **Скачивание медиа** — YouTube (видео/аудио), Instagram (посты, reels, сторис), TikTok (видео и фотосеты), SoundCloud (треки с метаданными)
+- **Конвертация** — извлечение MP3, голосовые сообщения Telegram (`ogg/opus`) и видеокружки
+- **AI-транскрибация** — голосовые/видео сообщения → текст (speech-to-text)
+- **AI-суммаризация** — краткое содержание любой транскрипции плюс «чистка», исправляющая артефакты ASR
+- **QR-коды** — генерация и декодирование через бота или API
+- **REST API** — Flask-сервис (`/api/download`, `/api/transcribe`, `/api/summarize`, `/api/clean`, `/api/qr`, …) с прямыми ссылками на файлы
+- **Админ-панель** — `/admin` со статистикой, пользователями, загрузками, транскрипциями и лентой активности
+- **Умное кеширование** — дедупликация по URL, файловый кеш на SQLite, автоочистка устаревших файлов
+- **MCP-сервер** — весь стек доступен как инструменты Model Context Protocol для Claude, Cursor и других агентов
+
+## Стек
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?style=flat&logo=flask&logoColor=white)
+![aiogram](https://img.shields.io/badge/aiogram-2CA5E0?style=flat&logo=telegram&logoColor=white)
+![yt-dlp](https://img.shields.io/badge/yt--dlp-FF0000?style=flat&logo=youtube&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat&logo=sqlite&logoColor=white)
+
+## Структура проекта
+
+```
+main.py            # Бот (aiogram) + Flask API + админ-панель + база данных, единая точка входа
+config.py          # Опциональный модуль конфигурации (значения по умолчанию из env)
+site.html          # Публичная лендинг-страница, отдается на /
+admin.html         # Одностраничный админский UI, отдается на /admin
+mcp/               # MCP-сервер для AI-агентов (см. mcp/README.md)
+  mcp_server.py    #   FastMCP-сервер: 8 инструментов поверх REST API
+  openapi.yaml     #   OpenAPI-спецификация REST API
+  install.sh       #   Помощник развертывания через systemd (Linux)
+  mcp-download.service
+```
+
+## Установка
+
+```bash
+pip install -r requirements.txt
+python main.py        # запускает бота и API вместе
+```
+
+### Переменные окружения
+
+| Переменная | Описание |
+| --- | --- |
+| `BOT_TOKEN` | Токен Telegram-бота (**обязательно**) |
+| `ADMIN_ID` | Telegram user ID администратора |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD_SALT` / `ADMIN_PASSWORD_HASH` | Учетные данные админ-панели (pbkdf2_sha256, 200k итераций) |
+| `ADMIN_SECRET_KEY` | Секрет подписи Flask-сессий |
+| `BOT_API_BASE_URL` | Опциональный локальный сервер Bot API (снимает лимит загрузки 20 МБ) |
+| `DREAMAI_API_URL` / `DREAMAI_API_KEY` | OpenAI-совместимый эндпоинт LLM для саммари |
+| `DREAM_ASR_URL` / `DREAM_ASR_TOKEN` | Эндпоинт speech-to-text для транскрибации |
+
+Для контента с возрастными ограничениями положите свои `ig_cookies.txt` / `yt_cookies.txt` рядом с `main.py` (в git-игноре).
+
+## REST API
+
+По умолчанию работает на порту `5030` (в продакшене публикуется через nginx):
+
+| Эндпоинт | Метод | Описание |
+| --- | --- | --- |
+| `/health` | GET | Статус сервиса |
+| `/api/download` | POST | `{url, format}` → id задачи + список файлов с прямыми ссылками. Форматы: `original`, `mp3`, `voice`, `note` |
+| `/api/transcribe` | POST | `{url}` или multipart `file` → распознанный текст |
+| `/api/summarize` | POST | `{text}` → AI-саммари |
+| `/api/clean` | POST | `{text}` → очищенный текст транскрипции |
+| `/api/qr` | POST | `{text}` → PNG-изображение |
+| `/api/qr/decode` | POST | multipart `file` → декодированный текст |
+
+Полная машиночитаемая спецификация: [`mcp/openapi.yaml`](mcp/openapi.yaml).
+
+## MCP-сервер
+
+Каталог `mcp/` содержит [MCP](https://modelcontextprotocol.io)-сервер («Download API») на FastMCP. Он позволяет любому AI-агенту использовать загрузчик как набор инструментов вместо сырых HTTP-запросов:
+
+| Инструмент | Что делает |
+| --- | --- |
+| `download_content` | Скачивает контент по ссылке (Instagram/TikTok/YouTube/SoundCloud), при необходимости конвертируя в MP3 / голосовое / видеокружок; возвращает прямые URL файлов |
+| `transcribe_media` | Speech-to-text по ссылке на аудио/видео или локальному файлу |
+| `summarize_text` | AI-саммари текста (на русском) |
+| `clean_text` | Чистка «грязного» ASR-текста (артефакты, пунктуация) |
+| `generate_qr` | Генерация QR-кода (возвращает PNG) |
+| `decode_qr` | Декодирование QR-кода из изображения или ссылки |
+| `get_status` | Проверка работоспособности сервиса |
+| `supported_platforms` | Список поддерживаемых платформ и форматов |
+
+**Транспорты:**
+- `streamable-http` (по умолчанию) — удаленный доступ для агентов; слушает `127.0.0.1:5031`, обычно публикуется через nginx как `https://your-domain/mcp`
+- `stdio` — для локальных клиентов (Claude Desktop, Cursor): `python mcp/mcp_server.py stdio`
+
+**Быстрый старт:**
+
+```bash
+pip install -r mcp/requirements.txt
+python mcp/mcp_server.py          # HTTP-транспорт
+python mcp/mcp_server.py stdio    # локальный stdio-транспорт
+```
+
+Пример конфигурации MCP-клиента:
+
+```json
+{
+  "mcpServers": {
+    "download-api": {
+      "command": "python",
+      "args": ["mcp/mcp_server.py", "stdio"]
+    }
+  }
+}
+```
+
+Переменные окружения: `DOWNLOAD_API_BASE` (по умолчанию `http://127.0.0.1:5030`), `DOWNLOAD_PUBLIC_BASE`, `DOWNLOAD_MCP_PORT`, `DOWNLOAD_HTTP_TIMEOUT`.
+
+Полная документация, включая примеры подключения Node.js/Python ([`connect-ai-site.md`](mcp/connect-ai-site.md)) и systemd-unit для развертывания — в [`mcp/README.md`](mcp/README.md).
+
+## Заметки о безопасности
+
+Все секреты читаются из переменных окружения — ничего чувствительного не коммитится. Никогда не коммитьте `*.db`, `cookies*.txt`, `.env`, логи или загрузки; они покрыты [.gitignore](.gitignore).
+
+## Контакты
+
+Telegram: [@dreamcatch_r](https://t.me/dreamcatch_r)
